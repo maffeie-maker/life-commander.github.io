@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Musica Live</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--tx2:#6e6e73;--ac:#0071e3;--chip:#efeff4;--sh:0 2px 14px rgba(0,0,0,.07);--ok:#34c759;--err:#d70015}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--tx:#f5f5f7;--tx2:#98989d;--ac:#2997ff;--chip:#2c2c2e;--sh:0 2px 14px rgba(0,0,0,.5)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 16px calc(env(safe-area-inset-bottom,0) + 28px)}
+.wrap{max-width:880px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 10px}
+h1{font-size:clamp(1.7rem,5vw,2.3rem);font-weight:200;letter-spacing:-.02em;line-height:1.05;margin:0}
+.back{color:var(--ac);text-decoration:none;font-size:.9rem}
+.meta{text-align:right;font-size:.85rem;color:var(--tx2)}
+.meta button{margin-top:4px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px 18px;margin-top:14px;animation:in .45s ease backwards}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.lab{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:0 0 10px}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;transition:transform .1s ease-out,background .15s}
+button:active{transform:scale(.96)}
+.pill{background:var(--chip);border-radius:999px;padding:8px 14px;font-size:.88rem}
+.pill[aria-pressed="true"]{background:var(--ac);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.play{display:flex;align-items:center;gap:16px}
+#pp{width:68px;height:68px;border-radius:50%;background:var(--ac);color:#fff;font-size:1.5rem;flex:none}
+#pp:disabled{opacity:.5}
+#now{font-size:1.05rem;font-weight:300}
+#st{font-size:.85rem;color:var(--tx2);min-height:1.3em}
+#st.err{color:var(--err)}
+.row{display:flex;gap:8px}
+input[type=text],input[type=password]{flex:1;min-width:0;background:var(--chip);border:0;border-radius:12px;padding:10px 12px;outline:none}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sl{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.hint{font-size:.8rem;color:var(--tx2);margin:8px 0 0}
+a{color:var(--ac)}
+.add{margin-top:12px}.x{opacity:.65;margin-left:2px}
+.ctls{display:grid;gap:18px}.ctl>span:first-child{display:block;margin-bottom:6px}select{width:100%;background:var(--chip);border:0;border-radius:12px;padding:10px 12px;outline:none}
+.grid2{display:grid;gap:0 14px}
+@media(min-width:800px){.grid2,.ctls{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.card{animation:none}button{transition:none}}
+@media(prefers-reduced-transparency:reduce){.card{box-shadow:none}}
+@media(prefers-contrast:more){.card{outline:1px solid var(--tx2)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><a class="back" href="../index.html">‹ Life Commander</a><h1>Musica Live</h1></div>
+  <div class="meta"><div id="clock"></div><button class="pill" id="theme" type="button">Tema: chiaro</button></div>
+</header>
+
+<section class="card">
+  <p class="lab">Riproduzione</p>
+  <div class="play">
+    <button id="pp" type="button" aria-label="Avvia">▶</button>
+    <div><div id="now">Scegli qualche etichetta qui sotto</div><div id="st" role="status" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <p class="lab">Stili pronti</p>
+  <div class="chips" id="presets"></div>
+</section>
+
+<div class="grid2">
+  <section class="card"><p class="lab">Generi</p><div class="chips" data-cat="gen"></div><div class="row add"><input type="text" data-in="gen" placeholder="Aggiungi un genere…" maxlength="60" autocomplete="off"><button class="pill" type="button" data-add="gen" aria-label="Aggiungi">+</button></div></section>
+  <section class="card"><p class="lab">Strumenti</p><div class="chips" data-cat="str"></div><div class="row add"><input type="text" data-in="str" placeholder="Aggiungi uno strumento…" maxlength="60" autocomplete="off"><button class="pill" type="button" data-add="str" aria-label="Aggiungi">+</button></div></section>
+</div>
+<section class="card"><p class="lab">Atmosfere</p><div class="chips" data-cat="mood"></div><div class="row add"><input type="text" data-in="mood" placeholder="Aggiungi un’atmosfera…" maxlength="60" autocomplete="off"><button class="pill" type="button" data-add="mood" aria-label="Aggiungi">+</button></div></section>
+<section class="card"><p class="lab">Stili liberi</p><div class="chips" data-cat="free"></div><div class="row add"><input type="text" data-in="free" placeholder="Aggiungi uno stile…" maxlength="60" autocomplete="off"><button class="pill" type="button" data-add="free" aria-label="Aggiungi">+</button></div>
+  <p class="hint">Scrivi in inglese e descrivi genere, strumenti e atmosfera (es. Dub Techno, Jazz Fusion). I nomi di artisti spesso vengono rifiutati: descrivi il loro stile con parole. Le etichette che aggiungi hanno una × per rimuoverle.</p>
+</section>
+
+<section class="card">
+  <p class="lab">Carattere del suono</p>
+  <div class="ctls">
+    <div class="ctl" data-k="density"><span>Densità <span class="hint" data-v></span></span><div class="row" style="align-items:center"><input type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Densità"><button class="pill" type="button" data-auto aria-pressed="true">Auto</button></div></div>
+    <div class="ctl" data-k="brightness"><span>Luminosità <span class="hint" data-v></span></span><div class="row" style="align-items:center"><input type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Luminosità"><button class="pill" type="button" data-auto aria-pressed="true">Auto</button></div></div>
+    <div class="ctl" data-k="bpm"><span>Tempo (BPM) <span class="hint" data-v></span></span><div class="row" style="align-items:center"><input type="range" min="60" max="200" step="1" value="110" aria-label="Tempo (BPM)"><button class="pill" type="button" data-auto aria-pressed="true">Auto</button></div></div>
+    <div class="ctl"><span>Tonalità</span><select id="scale" aria-label="Tonalità"><option value="">Auto</option><option value="C_MAJOR_A_MINOR">Do magg. / La min.</option><option value="D_FLAT_MAJOR_B_FLAT_MINOR">Re♭ magg. / Si♭ min.</option><option value="D_MAJOR_B_MINOR">Re magg. / Si min.</option><option value="E_FLAT_MAJOR_C_MINOR">Mi♭ magg. / Do min.</option><option value="E_MAJOR_D_FLAT_MINOR">Mi magg. / Do♯ min.</option><option value="F_MAJOR_D_MINOR">Fa magg. / Re min.</option><option value="G_FLAT_MAJOR_E_FLAT_MINOR">Sol♭ magg. / Mi♭ min.</option><option value="G_MAJOR_E_MINOR">Sol magg. / Mi min.</option><option value="A_FLAT_MAJOR_F_MINOR">La♭ magg. / Fa min.</option><option value="A_MAJOR_G_FLAT_MINOR">La magg. / Fa♯ min.</option><option value="B_FLAT_MAJOR_G_MINOR">Si♭ magg. / Sol min.</option><option value="B_MAJOR_A_FLAT_MINOR">Si magg. / Sol♯ min.</option></select></div>
+    <div class="ctl"><span>Modalità</span><select id="mode" aria-label="Modalità"><option value="">Qualità (predefinita)</option><option value="DIVERSITY">Varietà</option><option value="VOCALIZATION">Con vocalizzi (senza testo)</option></select></div>
+  </div>
+  <div class="chips" style="margin-top:16px">
+    <button class="pill" type="button" data-tg="muteBass" aria-pressed="false">Meno basso</button>
+    <button class="pill" type="button" data-tg="muteDrums" aria-pressed="false">Meno batteria</button>
+    <button class="pill" type="button" data-tg="onlyBassAndDrums" aria-pressed="false">Solo basso e batteria</button>
+  </div>
+  <p class="hint">Dove c’è “Auto” decide il modello. Tempo e tonalità fanno ripartire il brano con uno stacco netto, gli altri controlli no.</p>
+</section>
+
+<section class="card">
+  <p class="lab">Chiave API Gemini</p>
+  <div class="row"><input type="password" id="key" placeholder="Incolla la chiave" autocomplete="off"><button class="pill" id="savekey" type="button">Salva</button></div>
+  <p class="hint">La chiave resta solo in questo browser. La puoi creare gratis in <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. La musica è solo strumentale e il modello è sperimentale.</p>
+</section>
+</div>
+
+<script type="module">
+import { GoogleGenAI } from "https://cdn.jsdelivr.net/npm/@google/genai@2.32.0/+esm";
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+const CATS = {
+  free: [],
+  gen: [["Rock classico","Classic Rock"],["Blues rock","Blues Rock"],["Psichedelico anni ’60","60s Psychedelic Rock"],["Acid jazz","Acid Jazz"],["Bossa nova","Bossa Nova"],["Deep house","Deep House"],["Trip hop","Trip Hop"],["Shoegaze","Shoegaze"],["Synthpop","Synthpop"],["Post-punk","Post-Punk"],["Reggae","Reggae"],["Neo-soul","Neo-Soul"],["Colonna orchestrale","Orchestral Score"],["Ballata al piano","Piano Ballad"],["Surf rock","Surf Rock"],["Disco funk","Disco Funk"]],
+  str: [["Chitarra distorta","Shredding Guitar"],["Rhodes","Rhodes Piano"],["Piano morbido","Smooth Pianos"],["Chitarra acustica","Warm Acoustic Guitar"],["Slide guitar","Slide Guitar"],["Moog","Moog Oscillations"],["Pad sintetici","Synth Pads"],["Batteria funk","Funk Drums"],["Sitar","Sitar"],["Chitarra flamenca","Flamenco Guitar"],["Drum machine TR-909","TR-909 Drum Machine"],["Tromba","Trumpet"]],
+  mood: [["Rilassante","Chill"],["Sognante","Dreamy"],["Etereo","Ethereal Ambience"],["Funky","Funky"],["Lo-fi","Lo-fi"],["Dal vivo","Live Performance"],["Emotivo","Emotional"],["Cupo","Ominous Drone"],["Ballabile","Danceable"],["Distorto","Crunchy Distortion"]]
+};
+const LABEL = {}; Object.values(CATS).flat().forEach(([l,p]) => LABEL[p] = l);
+const PRESETS = [
+  ["Notte in città", ["Trip Hop","Rhodes Piano","Chill"]],
+  ["Estate al mare", ["Surf Rock","Bossa Nova","Danceable"]],
+  ["Studio concentrato", ["Lo-fi","Smooth Pianos","Chill"]],
+  ["Serata ballabile", ["Deep House","TR-909 Drum Machine","Danceable"]],
+  ["Cinema epico", ["Orchestral Score","Emotional"]],
+  ["Anni ’70 psichedelici", ["60s Psychedelic Rock","Moog Oscillations","Dreamy"]]
+];
+
+let sel = new Set(store.get("ml-sel", ["Chill","Rhodes Piano"]));
+let custom = store.get("ml-custom", {});
+if(Array.isArray(custom)){ custom.forEach(c => sel.add(c)); custom = { free: custom }; }
+const CATKEYS = ["gen","str","mood","free"];
+CATKEYS.forEach(k => { if(!custom || !Array.isArray(custom[k])) (custom = custom || {})[k] = []; });
+let session = null, ctx = null, gain = null, nextT = 0, state = "idle", touched = false, cur = new Map(), fadeId = 0;
+const conf = { density:null, brightness:null, bpm:null, scale:"", mode:"", muteBass:false, muteDrums:false, onlyBassAndDrums:false };
+const RESET_KEYS = new Set(["bpm","scale"]);
+
+function setStatus(t, err){ const s = $("st"); s.textContent = t; s.className = err ? "err" : ""; }
+
+function render(){
+  for(const cat of CATKEYS){
+    const items = (CATS[cat] || []).map(([l,p]) => [l,p,false]).concat(custom[cat].map(c => [c,c,true]));
+    document.querySelector('[data-cat="'+cat+'"]').innerHTML = items.map(([l,p,u]) =>
+      '<button class="pill" type="button" data-p="'+esc(p)+'" aria-pressed="'+sel.has(p)+'">'+esc(l)+(u ? '<span class="x" data-rm="'+esc(p)+'" title="Rimuovi"> ×</span>' : '')+'</button>').join("");
+  }
+  $("presets").innerHTML = PRESETS.map(([n],i) => '<button class="pill" type="button" data-pre="'+i+'">'+esc(n)+'</button>').join("");
+  const names = [...sel].map(p => LABEL[p] || p);
+  $("now").textContent = names.length ? names.join(" · ") : "Scegli qualche etichetta qui sotto";
+  $("pp").disabled = !sel.size || state === "connecting";
+  store.set("ml-sel", [...sel]);
+  store.set("ml-custom", custom);
+}
+
+async function push(){
+  if(!session || !sel.size) return;
+  const id = ++fadeId, from0 = new Map(cur), all = new Set([...cur.keys(), ...sel]);
+  const STEPS = cur.size ? 6 : 1;
+  for(let s = 1; s <= STEPS; s++){
+    if(id !== fadeId || !session) return;
+    const t = s / STEPS, list = [];
+    for(const p of all){
+      const keep = sel.has(p);
+      if(!keep && s === STEPS) continue;
+      const from = from0.has(p) ? from0.get(p) : (STEPS === 1 ? 1 : 0.05);
+      const w = from + ((keep ? 1 : 0.05) - from) * t;
+      list.push({ text: p, weight: Math.max(0.05, +w.toFixed(2)) });
+    }
+    try{ await session.setWeightedPrompts({ weightedPrompts: list }); }
+    catch(e){ setStatus("Errore: " + (e.message || e), true); return; }
+    cur = new Map(list.map(x => [x.text, x.weight]));
+    if(s < STEPS) await new Promise(r => setTimeout(r, 200));
+  }
+}
+function cfg(){
+  const c = {};
+  for(const k of ["density","brightness","bpm"]) if(conf[k] !== null) c[k] = conf[k];
+  if(conf.scale) c.scale = conf.scale;
+  if(conf.mode) c.musicGenerationMode = conf.mode;
+  if(conf.muteBass) c.muteBass = true;
+  if(conf.muteDrums) c.muteDrums = true;
+  if(conf.onlyBassAndDrums) c.onlyBassAndDrums = true;
+  return c;
+}
+async function pushConfig(reset){
+  if(!session) return;
+  try{
+    await session.setMusicGenerationConfig({ musicGenerationConfig: cfg() });
+    if(reset){ nextT = 0; await session.resetContext(); }
+  }catch(e){ setStatus("Errore: " + (e.message || e), true); }
+}
+
+function chunk(b64){
+  const bin = atob(b64), n = bin.length >> 2;
+  const dv = new DataView(new ArrayBuffer(bin.length));
+  for(let i = 0; i < bin.length; i++) dv.setUint8(i, bin.charCodeAt(i));
+  const buf = ctx.createBuffer(2, n, 48000), l = buf.getChannelData(0), r = buf.getChannelData(1);
+  for(let i = 0; i < n; i++){ l[i] = dv.getInt16(i*4, true) / 32768; r[i] = dv.getInt16(i*4 + 2, true) / 32768; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(gain);
+  if(nextT < ctx.currentTime + 0.05) nextT = ctx.currentTime + 0.4;
+  src.start(nextT); nextT += buf.duration;
+}
+
+async function start(){
+  const key = $("key").value.trim();
+  if(!key){ setStatus("Inserisci prima la chiave API (in fondo alla pagina).", true); $("key").focus(); return; }
+  if(!sel.size) return;
+  if(!ctx){ ctx = new AudioContext({ sampleRate: 48000 }); gain = ctx.createGain(); gain.connect(ctx.destination); }
+  await ctx.resume();
+  setStatus("Connessione…"); state = "connecting"; $("pp").disabled = true;
+  try{
+    if(!session){
+      const client = new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" });
+      cur = new Map();
+      session = await client.live.music.connect({
+        model: "models/lyria-realtime-exp",
+        callbacks: {
+          onmessage: m => {
+            const ch = m.serverContent && m.serverContent.audioChunks;
+            if(ch) for(const c of ch) chunk(c.data);
+            if(m.filteredPrompt) setStatus("Descrizione non accettata: " + (m.filteredPrompt.text || "") + (m.filteredPrompt.filteredReason ? " (" + m.filteredPrompt.filteredReason + ")" : ""), true);
+          },
+          onerror: e => { setStatus("Errore di connessione. Controlla la chiave API.", true); },
+          onclose: () => { session = null; cur = new Map(); state = "idle"; $("pp").textContent = "▶"; $("pp").disabled = !sel.size; }
+        }
+      });
+    }
+    nextT = 0;
+    await push();
+    if(touched) await pushConfig();
+    await session.play();
+    state = "playing"; $("pp").textContent = "❚❚"; $("pp").setAttribute("aria-label", "Pausa"); setStatus("In riproduzione");
+  }catch(e){
+    session = null; state = "idle"; $("pp").textContent = "▶";
+    setStatus("Errore: " + (e.message || e), true);
+  }
+  $("pp").disabled = !sel.size;
+}
+async function pause(){
+  try{ await session.pause(); await ctx.suspend(); }catch(e){}
+  state = "paused"; $("pp").textContent = "▶"; $("pp").setAttribute("aria-label", "Riprendi"); setStatus("In pausa");
+}
+async function resume(){
+  try{ await ctx.resume(); nextT = 0; await session.play(); state = "playing"; $("pp").textContent = "❚❚"; $("pp").setAttribute("aria-label", "Pausa"); setStatus("In riproduzione"); }
+  catch(e){ session = null; state = "idle"; start(); }
+}
+
+$("pp").addEventListener("pointerdown", () => { $("pp").style.transform = "scale(.95)"; });
+$("pp").addEventListener("pointerup", () => { $("pp").style.transform = ""; });
+$("pp").addEventListener("click", () => {
+  if(state === "playing") pause(); else if(state === "paused" && session) resume(); else if(state === "idle") start();
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const rm = e.target.closest("[data-rm]");
+  if(rm){
+    const p = rm.dataset.rm;
+    CATKEYS.forEach(k => { custom[k] = custom[k].filter(c => c !== p); });
+    sel.delete(p); render(); push(); return;
+  }
+  if(b.dataset.p !== undefined){
+    const p = b.dataset.p;
+    if(sel.has(p)) sel.delete(p); else sel.add(p);
+    render(); push();
+  } else if(b.dataset.pre !== undefined){
+    sel = new Set(PRESETS[+b.dataset.pre][1]);
+    render(); push();
+  } else if(b.dataset.add !== undefined){
+    addCustom(b.dataset.add);
+  } else if(b.dataset.tg !== undefined){
+    const k = b.dataset.tg; conf[k] = !conf[k];
+    if(conf[k]){ if(k === "onlyBassAndDrums") conf.muteBass = conf.muteDrums = false; else conf.onlyBassAndDrums = false; }
+    touched = true; tgRender(); pushConfig(false);
+  }
+});
+
+function addCustom(cat){
+  const inp = document.querySelector('[data-in="'+cat+'"]');
+  const v = inp.value.trim(); if(!v) return;
+  const known = Object.values(CATS).flat().some(x => x[1].toLowerCase() === v.toLowerCase());
+  const dup = CATKEYS.some(k => custom[k].some(c => c.toLowerCase() === v.toLowerCase()));
+  if(!known && !dup) custom[cat].push(v);
+  const exact = [...Object.values(CATS).flat().map(x => x[1]), ...CATKEYS.flatMap(k => custom[k])].find(x => x.toLowerCase() === v.toLowerCase()) || v;
+  sel.add(exact); inp.value = ""; render(); push();
+}
+document.querySelectorAll("[data-in]").forEach(i => i.addEventListener("keydown", e => { if(e.key === "Enter") addCustom(i.dataset.in); }));
+
+function ctlLabel(row){
+  const k = row.dataset.k, v = conf[k];
+  row.querySelector("[data-v]").textContent = v === null ? "Auto" : (k === "bpm" ? v + " BPM" : Math.round(v * 100) + "%");
+  row.querySelector("[data-auto]").setAttribute("aria-pressed", v === null);
+}
+document.querySelectorAll(".ctl[data-k]").forEach(row => {
+  const k = row.dataset.k, r = row.querySelector("input");
+  r.addEventListener("input", () => { conf[k] = +r.value; touched = true; ctlLabel(row); if(!RESET_KEYS.has(k)) pushConfig(false); });
+  r.addEventListener("change", () => { if(RESET_KEYS.has(k)) pushConfig(true); });
+  row.querySelector("[data-auto]").addEventListener("click", () => { conf[k] = conf[k] === null ? +r.value : null; touched = true; ctlLabel(row); pushConfig(RESET_KEYS.has(k)); });
+  ctlLabel(row);
+});
+$("scale").addEventListener("change", () => { conf.scale = $("scale").value; touched = true; pushConfig(true); });
+$("mode").addEventListener("change", () => { conf.mode = $("mode").value; touched = true; pushConfig(false); });
+function tgRender(){ document.querySelectorAll("[data-tg]").forEach(b => b.setAttribute("aria-pressed", !!conf[b.dataset.tg])); }
+
+$("key").value = store.get("ml-key", "");
+$("savekey").addEventListener("click", () => { store.set("ml-key", $("key").value.trim()); setStatus("Chiave salvata in questo browser."); });
+
+function applyTheme(t){ document.documentElement.dataset.theme = t; $("theme").textContent = "Tema: " + (t === "dark" ? "scuro" : "chiaro"); }
+applyTheme(store.get("ml-tema", "light"));
+$("theme").addEventListener("click", () => { const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; applyTheme(t); store.set("ml-tema", t); });
+
+function tick(){
+  const d = new Date();
+  $("clock").textContent = d.toLocaleDateString("it-IT", { weekday:"short", day:"numeric", month:"short" }) + " · " + d.toLocaleTimeString("it-IT", { hour:"2-digit", minute:"2-digit", hour12:false });
+}
+tick(); setInterval(tick, 30000);
+render();
+</script>
+</body>
+</html>
