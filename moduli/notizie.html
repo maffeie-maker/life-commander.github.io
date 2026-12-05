@@ -53,9 +53,26 @@ h1{margin:0;font-size:28px;font-weight:200;letter-spacing:-.02em}
 .msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:17px;font-weight:300}
 .det{margin:12px auto 0;max-width:720px;font-size:12px;line-height:1.5;word-break:break-word;opacity:.8}
 .msg button{margin-top:14px;border:0;border-radius:999px;padding:9px 20px;font:inherit;font-size:14px;background:var(--accent);color:#fff;cursor:pointer}
+.ov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:fade .2s ease backwards}
+.ov[hidden]{display:none}
+.sheet{position:relative;width:100%;max-width:640px;max-height:min(86vh,820px);overflow:auto;background:var(--card);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:su .28s cubic-bezier(.2,.8,.2,1) backwards;outline:none}
+@keyframes fade{from{opacity:0}}
+@keyframes su{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.chiudi{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.5);color:#fff;font-size:18px}
+.chiudi:hover{background:rgba(0,0,0,.65)}
+.sheet .img{height:220px}
+.sheet-body{padding:18px 22px 24px}
+.meta{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.sheet h2{margin:8px 0 0;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.02em}
+.sheet p{margin:14px 0 0;font-size:16px;line-height:1.55}
+.stato{margin-top:14px;font-size:13px;color:var(--muted)}
+.azioni{margin-top:20px}
+.apri{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:11px 22px;border-radius:999px;transition:transform .15s}
+.apri:active{transform:scale(.95)}
+@media (max-width:800px){.ov{align-items:flex-end;padding:0}.sheet{max-width:none;max-height:90vh;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0)}.sheet h2{font-size:21px}}
 @media (max-width:800px){.wrap{padding:0 14px}h1{font-size:24px}#filtro{width:110px}.grid{grid-template-columns:1fr;gap:12px}}
-@media (prefers-reduced-motion:reduce){.card{animation:none}*{transition:none!important}}
-@media (prefers-reduced-transparency:reduce){.bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
+@media (prefers-reduced-motion:reduce){.card,.ov,.sheet{animation:none}*{transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.ov{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.6)}.bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
 @media (prefers-contrast:more){:root{--muted:#3a3a3c;--line:rgba(0,0,0,.35)}[data-theme="dark"]{--muted:#d1d1d6;--line:rgba(255,255,255,.4)}}
 </style>
 </head>
@@ -81,6 +98,20 @@ h1{margin:0;font-size:28px;font-weight:200;letter-spacing:-.02em}
 </header>
 
 <main class="wrap"><div class="grid" id="griglia"></div></main>
+
+<div class="ov" id="ov" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ant-titolo" tabindex="-1">
+    <button class="btn chiudi" id="chiudi" type="button" aria-label="Chiudi"><i class="ti ti-x"></i></button>
+    <div id="ant-img"></div>
+    <div class="sheet-body">
+      <div class="meta" id="ant-meta"></div>
+      <h2 id="ant-titolo"></h2>
+      <div id="ant-testo"></div>
+      <div class="stato" id="ant-stato"></div>
+      <div class="azioni"><a class="apri" id="ant-apri" target="_blank" rel="noopener">Apri articolo</a></div>
+    </div>
+  </div>
+</div>
 
 <script>
 /* =====================================================================
@@ -111,6 +142,7 @@ const OPZIONI = {
   aggiornamentoAutomatico: true, // true = parte attivo; col tasto "Auto" lo accendi/spegni (si ricorda la scelta)
   schedaTutte: true,     // true = mostra la scheda "Tutte" con le notizie di tutti gli argomenti insieme
   nomeTutte: "Tutte",    // nome del tasto della scheda con tutte le notizie
+  anteprima: true,       // true = il clic su una notizia apre un pannello di anteprima; false = apre subito l'articolo
   maxTutte: 100,         // quante notizie mostrare nella scheda "Tutte"
   rss2jsonKey: "",       // facoltativo: chiave gratuita di rss2json.com (più notizie per feed)
 };
@@ -290,6 +322,7 @@ function scheda(x, nuova, i) {
       h("h2", { class: "title" }, h("a", { href: url, target: "_blank", rel: "noopener" }, x.titolo)),
       x.testo ? h("p", { class: "txt" }, x.testo) : null),
     h("div", { class: "foot" }, nuova ? h("span", { class: "dot", title: "Nuova" }) : null, h("b", {}, x.fonte), fa(x.ts) ? " · " + fa(x.ts) : ""));
+  card._art = x;
   if (nuova) { card.dataset.url = x.url; osservatore.observe(card); }
   return card;
 }
@@ -320,6 +353,104 @@ function arte(x) {
   t.style.backgroundImage = stili[Math.floor(r() * stili.length)]().join(",");
   return t;
 }
+
+/* ------------------------------------------------------------ anteprima */
+const cachePagine = {};
+let ultimoFuoco = null, tickAnt = 0;
+
+/* Legge la pagina dell'articolo tramite proxy e ne ricava descrizione, foto e i primi paragrafi */
+async function dettagliPagina(url) {
+  if (cachePagine[url]) return cachePagine[url];
+  let ultimo;
+  for (const [, costruisci] of PROXY) {
+    try {
+      const r = await fetchT(costruisci(url), 10000);
+      if (!r.ok) throw new Error("errore " + r.status);
+      const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+      const meta = (n) => { const e = doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`); return e ? (e.getAttribute("content") || "").trim() : ""; };
+      const base = doc.querySelector("article") || doc.querySelector("main") || doc.body;
+      const visti = new Set(), paragrafi = [];
+      let tot = 0;
+      for (const p of base.querySelectorAll("p")) {
+        const t = p.textContent.replace(/\s+/g, " ").trim();
+        if (t.length < 80 || visti.has(t)) continue;
+        visti.add(t); paragrafi.push(t); tot += t.length;
+        if (tot > 700) break;
+      }
+      let img = meta("og:image");
+      try { img = img ? new URL(img, url).href.replace(/^http:\/\//i, "https://") : ""; } catch (e) { img = ""; }
+      const d = { descr: meta("og:description") || meta("description"), img, paragrafi };
+      if (!d.descr && !paragrafi.length) throw new Error("nessun testo");
+      return (cachePagine[url] = d);
+    } catch (e) { ultimo = e; }
+  }
+  throw ultimo || new Error("non disponibile");
+}
+function taglia(t, max) { return t.length > max ? t.slice(0, max - 1).replace(/\s+\S*$/, "") + "…" : t; }
+
+function apriAnteprima(x) {
+  const mio = ++tickAnt, url = safeUrl(x.url);
+  ultimoFuoco = document.activeElement;
+  $("#ant-img").replaceChildren(immagine(x));
+  $("#ant-meta").textContent = [x.fonte, fa(x.ts)].filter(Boolean).join(" · ");
+  $("#ant-titolo").textContent = x.titolo;
+  $("#ant-testo").replaceChildren(...(x.testo ? [h("p", {}, x.testo)] : []));
+  $("#ant-apri").href = url;
+  $("#ant-stato").textContent = "";
+  $("#ov").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("#sheet").scrollTop = 0;
+  $("#sheet").focus();
+  if (hostname(url) === "news.google.com") {
+    $("#ant-stato").textContent = "Per le notizie trovate tramite Google News l'anteprima del testo non è disponibile: apri l'articolo per leggerlo.";
+    return;
+  }
+  $("#ant-stato").textContent = "Carico l'anteprima…";
+  dettagliPagina(url).then((d) => {
+    if (mio !== tickAnt) return;
+    const testi = [];
+    if (d.descr && !(x.testo && d.descr.startsWith(x.testo.slice(0, 40)))) testi.push(taglia(d.descr, 400));
+    else if (x.testo) testi.push(x.testo);
+    const prima = (testi[0] || "").slice(0, 40).toLowerCase();
+    let extra = d.paragrafi.filter((t) => !prima || !t.toLowerCase().startsWith(prima));
+    let tot = 0;
+    extra = extra.filter((t) => (tot += t.length) < 800).slice(0, 3);
+    $("#ant-testo").replaceChildren(...[...testi, ...extra].map((t) => h("p", {}, taglia(t, 500))));
+    if (!x.img && d.img) $("#ant-img").replaceChildren(immagine({ ...x, img: d.img }));
+    $("#ant-stato").textContent = "Anteprima: il testo completo è sul sito originale.";
+  }).catch(() => {
+    if (mio !== tickAnt) return;
+    $("#ant-stato").textContent = "Non riesco a leggere il testo da questo sito: apri l'articolo per leggerlo.";
+  });
+}
+function chiudiAnteprima() {
+  if ($("#ov").hidden) return;
+  ++tickAnt;
+  $("#ov").hidden = true;
+  document.body.style.overflow = "";
+  if (ultimoFuoco && ultimoFuoco.focus) ultimoFuoco.focus();
+}
+$("#chiudi").addEventListener("click", chiudiAnteprima);
+$("#ov").addEventListener("click", (e) => { if (e.target === $("#ov")) chiudiAnteprima(); });
+document.addEventListener("keydown", (e) => {
+  if ($("#ov").hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); chiudiAnteprima(); }
+  if (e.key === "Tab") {   // il fuoco resta dentro il pannello
+    const f = [$("#chiudi"), $("#ant-apri")];
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === f.length - 1 || i === -1)) { e.preventDefault(); f[0].focus(); }
+  }
+});
+/* clic su foto o titolo: apre l'anteprima (con Ctrl/Cmd/Maiusc o tasto centrale apre l'articolo in una nuova scheda) */
+$("#griglia").addEventListener("click", (e) => {
+  if (!OPZIONI.anteprima) return;
+  const a = e.target.closest("a"), card = e.target.closest(".card");
+  if (!a || !card || !card._art) return;
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  apriAnteprima(card._art);
+});
 
 /* ------------------------------------------------------------ nuove / filtro */
 function caricaVisti() { try { return JSON.parse(store("getItem", "notizie:visti")) || {}; } catch (e) { return {}; } }
