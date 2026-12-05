@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notizie</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--accent:#0071e3;--line:rgba(0,0,0,.08);--shadow:0 2px 14px rgba(0,0,0,.07);--bar:rgba(245,245,247,.85)}
+[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--accent:#2997ff;--line:rgba(255,255,255,.12);--shadow:0 2px 14px rgba(0,0,0,.5);--bar:rgba(0,0,0,.8)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom,0)}
+.bar{position:sticky;top:0;z-index:10;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 8px}
+h1{margin:0;font-size:28px;font-weight:200;letter-spacing:-.02em}
+.right{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.clock{margin-right:6px;font-variant-numeric:tabular-nums}
+.auto{border:0;border-radius:999px;padding:6px 12px;margin-right:4px;font:inherit;font-size:12px;font-weight:600;background:var(--card);color:var(--muted);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s}
+.auto:active{transform:scale(.94)}
+.auto::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--muted)}
+.auto.on{color:var(--text)}
+.auto.on::before{background:#34c759}
+.btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.btn:hover{background:var(--line)}
+.btn:active{transform:scale(.9)}
+.row{display:flex;align-items:center;gap:10px;padding:0 0 12px}
+.pills{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;font-weight:500;background:var(--card);color:var(--text);box-shadow:var(--shadow);cursor:pointer;transition:transform .15s,background .15s,color .15s}
+.pill:active{transform:scale(.95)}
+.pill.on{background:var(--accent);color:#fff}
+#filtro{flex:none;width:150px;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;background:var(--card);color:var(--text);box-shadow:var(--shadow);outline:none}
+#filtro:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent)}
+#filtro::placeholder{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;padding:20px 0 48px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;animation:in .35s ease backwards;transition:transform .15s}
+.card:active{transform:scale(.985)}
+.card[hidden]{display:none}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.img{display:block;width:100%;height:170px;object-fit:cover;object-position:center top;background:var(--line)}
+.art{position:relative;overflow:hidden}
+.art span{position:absolute;right:14px;bottom:-34px;font:italic 700 170px/1 -apple-system,"SF Pro Display","Inter",sans-serif;color:rgba(255,255,255,.4);text-transform:uppercase;pointer-events:none}
+.body{padding:14px 16px 4px;flex:1}
+.title{margin:0;font-size:17px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.title a{color:inherit;text-decoration:none}
+.title a:hover{color:var(--accent)}
+.txt{margin:8px 0 0;font-size:14px;line-height:1.45;color:var(--muted)}
+.foot{display:flex;align-items:center;gap:6px;padding:12px 16px 14px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.foot b{font-weight:600;color:var(--text)}
+.dot{width:7px;height:7px;border-radius:50%;background:#34c759;flex:none}
+.msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:17px;font-weight:300}
+.msg button{margin-top:14px;border:0;border-radius:999px;padding:9px 20px;font:inherit;font-size:14px;background:var(--accent);color:#fff;cursor:pointer}
+@media (max-width:800px){.wrap{padding:0 14px}h1{font-size:24px}#filtro{width:110px}.grid{grid-template-columns:1fr;gap:12px}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}*{transition:none!important}}
+@media (prefers-reduced-transparency:reduce){.bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
+@media (prefers-contrast:more){:root{--muted:#3a3a3c;--line:rgba(0,0,0,.35)}[data-theme="dark"]{--muted:#d1d1d6;--line:rgba(255,255,255,.4)}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="top">
+      <h1>Notizie</h1>
+      <div class="right">
+        <span class="clock" id="ora"></span>
+        <button class="auto" id="auto" type="button" aria-pressed="true">Auto</button>
+        <button class="btn" id="agg" title="Aggiorna" aria-label="Aggiorna"><i class="ti ti-refresh"></i></button>
+        <button class="btn" id="tema" title="Chiaro / scuro" aria-label="Cambia tema"><i class="ti ti-sun-moon"></i></button>
+        <a class="btn" href="../index.html" title="Home" aria-label="Home"><i class="ti ti-home"></i></a>
+      </div>
+    </div>
+    <div class="row">
+      <nav class="pills" id="pills" aria-label="Argomenti"></nav>
+      <input id="filtro" type="search" placeholder="Filtra…" aria-label="Filtra le notizie">
+    </div>
+  </div>
+</header>
+
+<main class="wrap"><div class="grid" id="griglia"></div></main>
+
+<script>
+/* =====================================================================
+   COME MODIFICARE GLI ARGOMENTI
+   Ogni riga dell'elenco qui sotto è un argomento (un tasto in alto).
+   - Per AGGIUNGERNE uno: copia una riga, cambia id (senza spazi) e nome.
+   - Per TOGLIERNE uno: cancella la sua riga.
+   - Per CAMBIARE l'ordine: sposta le righe.
+   Ogni argomento può avere:
+     cerca : "parole da cercare"   -> usa Google News in italiano.
+             Si possono combinare con OR (es. "Reggio Emilia OR Correggio")
+             e escludere con il meno (es. "Juventus -basket").
+     feeds : ["https://.../rss.xml", ...] -> indirizzi di feed RSS a scelta.
+   Puoi usare cerca, feeds o entrambi.
+   ===================================================================== */
+const ARGOMENTI = [
+  { id: "ultime",   nome: "Ultime",        feeds: ["https://www.ansa.it/sito/ansait_rss.xml"], cerca: "ultime notizie Italia" },
+  { id: "locale",   nome: "Reggio Emilia", cerca: "Reggio Emilia OR Correggio OR Carpi" },
+  { id: "tech",     nome: "Tecnologia",    cerca: "tecnologia OR intelligenza artificiale" },
+  { id: "sport",    nome: "Sport",         cerca: "Serie A OR Champions League" },
+];
+
+/* Impostazioni generali */
+const OPZIONI = {
+  maxPerArgomento: 30,   // quante notizie mostrare per argomento
+  maxGiorni: 3,          // scarta le notizie più vecchie di tanti giorni
+  aggiornaMinuti: 20,    // ogni quanti minuti si aggiorna da solo
+  aggiornamentoAutomatico: true, // true = parte attivo; col tasto "Auto" lo accendi/spegni (si ricorda la scelta)
+  schedaTutte: true,     // true = mostra la scheda "Tutte" con le notizie di tutti gli argomenti insieme
+  nomeTutte: "Tutte",    // nome del tasto della scheda con tutte le notizie
+  maxTutte: 100,         // quante notizie mostrare nella scheda "Tutte"
+  rss2jsonKey: "",       // facoltativo: chiave gratuita di rss2json.com (più notizie per feed)
+};
+/* ===================================================================== */
+
+const TUTTE = { id: "tutte", nome: OPZIONI.nomeTutte, tutte: true };
+const SCHEDE = OPZIONI.schedaTutte && ARGOMENTI.length > 1 ? [TUTTE, ...ARGOMENTI] : ARGOMENTI;
+const $ = (s) => document.querySelector(s);
+const cache = {}, cacheFeed = {};
+let corrente = null, ticket = 0;
+const osservatore = new IntersectionObserver(segnaVista, { threshold: 0.5 });
+
+function h(tag, props = {}, ...figli) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...figli.filter((f) => f != null && f !== ""));
+  return n;
+}
+function store(m, ...a) { try { return localStorage[m](...a); } catch (e) { return null; } }
+function hostname(u) { try { return new URL(u).hostname; } catch (e) { return ""; } }
+function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : "#"; }
+
+/* ------------------------------------------------------------ tema + ora */
+function applicaTema(t) { document.documentElement.dataset.theme = t; store("setItem", "notizie:tema", t); }
+applicaTema(store("getItem", "notizie:tema") === "dark" ? "dark" : "light");
+$("#tema").addEventListener("click", () => applicaTema(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+function orologio() {
+  $("#ora").textContent = new Date().toLocaleString("it-IT", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+orologio(); setInterval(orologio, 30000);
+
+/* ------------------------------------------------------------ feed */
+function feedUrls(a) {
+  const urls = [...(a.feeds || [])];
+  if (a.cerca) {
+    const q = `${a.cerca} when:${OPZIONI.maxGiorni}d`;
+    urls.push(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=it&gl=IT&ceid=IT:it`);
+  }
+  return urls;
+}
+async function fetchT(url, ms = 12000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await fetch(url, { signal: c.signal }); } finally { clearTimeout(t); }
+}
+function stripHtml(s) {
+  const t = new DOMParser().parseFromString(s || "", "text/html").body.textContent || "";
+  return t.replace(/\s+/g, " ").trim();
+}
+async function viaRss2json(url) {
+  let api = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(url);
+  if (OPZIONI.rss2jsonKey) api += "&api_key=" + encodeURIComponent(OPZIONI.rss2jsonKey) + "&count=30";
+  const r = await fetchT(api);
+  if (!r.ok) throw new Error("rss2json " + r.status);
+  const d = await r.json();
+  if (d.status !== "ok") throw new Error(d.message || "rss2json");
+  return d.items.map((i) => {
+    const enc = i.enclosure && i.enclosure.link && /image|\.(jpe?g|png|webp)/i.test((i.enclosure.type || "") + i.enclosure.link) ? i.enclosure.link : "";
+    return { titolo: i.title || "", url: i.link, ts: Date.parse(String(i.pubDate).replace(" ", "T") + "Z") / 1000, testo: stripHtml(i.description), img: i.thumbnail || enc, fonte: null };
+  });
+}
+async function viaProxyXml(url) {
+  const r = await fetchT("https://api.allorigins.win/raw?url=" + encodeURIComponent(url));
+  if (!r.ok) throw new Error("proxy " + r.status);
+  const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+  return [...xml.getElementsByTagName("item")].map((it) => {
+    const g = (t) => { const n = it.getElementsByTagName(t)[0]; return n ? n.textContent : ""; };
+    const m = it.getElementsByTagName("media:content")[0] || it.getElementsByTagName("enclosure")[0];
+    return { titolo: g("title"), url: g("link"), ts: Date.parse(g("pubDate")) / 1000, testo: stripHtml(g("description")), img: m ? m.getAttribute("url") || "" : "", fonte: g("source") || null };
+  });
+}
+async function caricaFeed(url) {
+  try { return await viaRss2json(url); } catch (e) { return await viaProxyXml(url); }
+}
+/* ogni feed si scarica una volta sola, anche se è usato da più schede */
+async function caricaFeedCache(url, forza) {
+  const c = cacheFeed[url];
+  if (c && !forza && Date.now() - c.t < OPZIONI.aggiornaMinuti * 60000) return c.items;
+  const items = await caricaFeed(url);
+  cacheFeed[url] = { t: Date.now(), items };
+  return items;
+}
+function normalizza(x) {
+  const host = hostname(x.url).replace(/^www\./, "");
+  let titolo = (x.titolo || "").trim(), fonte = x.fonte, testo = x.testo || "";
+  if (host === "news.google.com") {
+    const m = titolo.match(/^(.*)\s-\s([^-]+)$/);
+    if (m) { titolo = m[1]; fonte = fonte || m[2].trim(); }
+    testo = "";   // su Google News la descrizione ripete solo titolo e fonte
+  }
+  if (testo && testo.toLowerCase().startsWith(titolo.toLowerCase().slice(0, 40))) testo = "";
+  if (testo.length > 200) testo = testo.slice(0, 197).replace(/\s+\S*$/, "") + "…";
+  const img = (x.img || "").replace(/^http:\/\//i, "https://");
+  return { titolo, url: x.url, ts: x.ts, testo, img, fonte: fonte || host };
+}
+async function caricaArgomento(a, forza) {
+  const c = cache[a.id];
+  if (c && !forza && Date.now() - c.t < OPZIONI.aggiornaMinuti * 60000) return c;
+  const urls = a.tutte ? [...new Set(ARGOMENTI.flatMap((x) => feedUrls(x)))] : feedUrls(a);
+  const res = await Promise.allSettled(urls.map((u) => caricaFeedCache(u, forza)));
+  const visti = new Set(), limite = Date.now() / 1000 - OPZIONI.maxGiorni * 86400;
+  const articoli = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+    .map(normalizza)
+    .filter((x) => x.titolo && safeUrl(x.url) !== "#" && (!x.ts || x.ts > limite))
+    .filter((x) => { const k = x.titolo.toLowerCase(); if (visti.has(k)) return false; visti.add(k); return true; })
+    .sort((p, q) => (q.ts || 0) - (p.ts || 0))
+    .slice(0, a.tutte ? OPZIONI.maxTutte : OPZIONI.maxPerArgomento);
+  const errori = res.filter((r) => r.status === "rejected").length;
+  return (cache[a.id] = { t: Date.now(), articoli, errori, totali: urls.length });
+}
+
+/* ------------------------------------------------------------ vista */
+function renderPills() {
+  $("#pills").replaceChildren(...SCHEDE.map((a) => h("button", { type: "button", class: "pill", "data-id": a.id, onclick: () => scegli(a) }, a.nome)));
+}
+function scegli(a, forza) {
+  corrente = a;
+  for (const p of document.querySelectorAll(".pill")) p.classList.toggle("on", p.dataset.id === a.id);
+  history.replaceState(null, "", "#" + a.id);
+  mostra(a, forza);
+}
+function messaggio(testo, bottone) {
+  $("#griglia").replaceChildren(h("div", { class: "msg" }, testo, bottone ? h("div", {}, bottone) : null));
+}
+async function mostra(a, forza) {
+  const mio = ++ticket;
+  if (!cache[a.id] || forza) messaggio("Caricamento…");
+  let dati;
+  try { dati = await caricaArgomento(a, forza); } catch (e) { dati = { articoli: [], errori: 1, totali: 1 }; }
+  if (mio !== ticket) return;
+  if (!dati.articoli.length) {
+    const tutti = dati.errori >= dati.totali;
+    return messaggio(tutti ? "Non riesco a caricare i feed in questo momento." : "Nessuna notizia recente.",
+      h("button", { type: "button", onclick: () => mostra(a, true) }, "Riprova"));
+  }
+  const visti = caricaVisti();
+  osservatore.disconnect();
+  $("#griglia").replaceChildren(...dati.articoli.map((x, i) => scheda(x, !visti[x.url], i)));
+  applicaFiltro();
+}
+function fa(ts) {
+  if (!ts) return "";
+  const s = Math.max(0, Date.now() / 1000 - ts), m = s / 60, o = m / 60, g = o / 24;
+  if (s < 90) return "adesso";
+  if (m < 60) return `${Math.round(m)} min fa`;
+  if (o < 22) return `${Math.round(o)} h fa`;
+  if (o < 36) return "ieri";
+  return `${Math.round(g)} giorni fa`;
+}
+function scheda(x, nuova, i) {
+  const url = safeUrl(x.url);
+  const card = h("article", { class: "card", "data-search": [x.titolo, x.testo, x.fonte].join(" ").toLowerCase(), style: `animation-delay:${Math.min(i, 12) * 25}ms` },
+    h("a", { href: url, target: "_blank", rel: "noopener" }, immagine(x)),
+    h("div", { class: "body" },
+      h("h2", { class: "title" }, h("a", { href: url, target: "_blank", rel: "noopener" }, x.titolo)),
+      x.testo ? h("p", { class: "txt" }, x.testo) : null),
+    h("div", { class: "foot" }, nuova ? h("span", { class: "dot", title: "Nuova" }) : null, h("b", {}, x.fonte), fa(x.ts) ? " · " + fa(x.ts) : ""));
+  if (nuova) { card.dataset.url = x.url; osservatore.observe(card); }
+  return card;
+}
+function immagine(x) {
+  if (!x.img) return arte(x);
+  const img = h("img", { class: "img", loading: "lazy", alt: "", src: x.img });
+  img.addEventListener("error", () => img.replaceWith(arte(x)), { once: true });
+  return img;
+}
+
+/* Sfondo generato (sempre uguale per lo stesso articolo) quando manca la foto */
+function casuale(testo) {
+  let s = 2166136261;
+  for (let i = 0; i < testo.length; i++) s = Math.imul(s ^ testo.charCodeAt(i), 16777619);
+  return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function arte(x) {
+  const r = casuale(x.url || x.titolo), hue = Math.floor(r() * 360), ang = Math.floor(r() * 360), dim = 14 + Math.floor(r() * 20);
+  const c = (sh, sa, li, al = 1) => `hsla(${(hue + sh) % 360},${sa}%,${li}%,${al})`;
+  const p = () => Math.floor(r() * 100) + "%";
+  const base = `linear-gradient(${ang}deg,${c(0, 72, 58)},${c(50 + Math.floor(r() * 60), 78, 50)})`;
+  const stili = [
+    () => [`radial-gradient(circle at ${p()} ${p()},${c(40, 90, 72)} 0,transparent 50%)`, `radial-gradient(circle at ${p()} ${p()},${c(180, 80, 64)} 0,transparent 45%)`, base],
+    () => [`repeating-linear-gradient(${ang + 45}deg,${c(0, 0, 100, .2)} 0 ${dim}px,transparent ${dim}px ${dim * 2}px)`, base],
+    () => [`repeating-radial-gradient(circle at ${p()} ${p()},${c(0, 0, 100, .2)} 0 ${dim / 2}px,transparent ${dim / 2}px ${dim * 1.5}px)`, base],
+  ];
+  const t = h("div", { class: "img art", role: "img", "aria-label": "" }, h("span", {}, (x.fonte || "?").replace(/^\W+/, "").charAt(0)));
+  t.style.backgroundImage = stili[Math.floor(r() * stili.length)]().join(",");
+  return t;
+}
+
+/* ------------------------------------------------------------ nuove / filtro */
+function caricaVisti() { try { return JSON.parse(store("getItem", "notizie:visti")) || {}; } catch (e) { return {}; } }
+function segnaVista(voci) {
+  const mostrate = voci.filter((v) => v.intersectionRatio >= 0.5).map((v) => v.target);
+  if (!mostrate.length) return;
+  const visti = caricaVisti(), limite = Date.now() - 5 * 86400000;
+  for (const n of mostrate) { visti[n.dataset.url] = visti[n.dataset.url] || Date.now(); osservatore.unobserve(n); }
+  const tenuti = Object.fromEntries(Object.entries(visti).filter(([, t]) => t > limite));
+  store("setItem", "notizie:visti", JSON.stringify(tenuti));
+}
+function applicaFiltro() {
+  const q = $("#filtro").value.trim().toLowerCase();
+  for (const n of document.querySelectorAll("#griglia .card")) n.hidden = q !== "" && !n.dataset.search.includes(q);
+}
+let rit = 0;
+$("#filtro").addEventListener("input", () => { clearTimeout(rit); rit = setTimeout(applicaFiltro, 250); });
+$("#agg").addEventListener("click", () => corrente && mostra(corrente, true));
+
+/* ------------------------------------------------------------ aggiornamento automatico */
+let auto = store("getItem", "notizie:auto");
+auto = auto === null ? !!OPZIONI.aggiornamentoAutomatico : auto === "1";
+function impostaAuto(on) {
+  auto = on;
+  store("setItem", "notizie:auto", on ? "1" : "0");
+  const b = $("#auto");
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on);
+  b.title = on ? `Si aggiorna ogni ${OPZIONI.aggiornaMinuti} minuti: clic per disattivare` : "Aggiornamento automatico disattivato: clic per attivare";
+}
+$("#auto").addEventListener("click", () => impostaAuto(!auto));
+impostaAuto(auto);
+setInterval(() => { if (auto && corrente && !document.hidden) mostra(corrente, true); }, OPZIONI.aggiornaMinuti * 60000);
+/* tornando sulla pagina dopo un po', se l'automatico è attivo e i dati sono vecchi, si aggiornano */
+document.addEventListener("visibilitychange", () => {
+  const c = corrente && cache[corrente.id];
+  if (auto && corrente && !document.hidden && (!c || Date.now() - c.t >= OPZIONI.aggiornaMinuti * 60000)) mostra(corrente, true);
+});
+
+/* ------------------------------------------------------------ avvio */
+renderPills();
+if (SCHEDE.length) {
+  const voluto = SCHEDE.find((a) => a.id === location.hash.slice(1));
+  scegli(voluto || SCHEDE[0]);
+} else {
+  messaggio("Nessun argomento: aggiungine uno nell'elenco ARGOMENTI in cima allo script.");
+}
+</script>
+</body>
+</html>
