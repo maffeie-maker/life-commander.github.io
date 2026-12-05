@@ -51,6 +51,7 @@ h1{margin:0;font-size:28px;font-weight:200;letter-spacing:-.02em}
 .foot b{font-weight:600;color:var(--text)}
 .dot{width:7px;height:7px;border-radius:50%;background:#34c759;flex:none}
 .msg{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:17px;font-weight:300}
+.det{margin:12px auto 0;max-width:720px;font-size:12px;line-height:1.5;word-break:break-word;opacity:.8}
 .msg button{margin-top:14px;border:0;border-radius:999px;padding:9px 20px;font:inherit;font-size:14px;background:var(--accent);color:#fff;cursor:pointer}
 @media (max-width:800px){.wrap{padding:0 14px}h1{font-size:24px}#filtro{width:110px}.grid{grid-template-columns:1fr;gap:12px}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}*{transition:none!important}}
@@ -96,10 +97,10 @@ h1{margin:0;font-size:28px;font-weight:200;letter-spacing:-.02em}
    Puoi usare cerca, feeds o entrambi.
    ===================================================================== */
 const ARGOMENTI = [
-  { id: "ultime",   nome: "Ultime",        feeds: ["https://www.ansa.it/sito/ansait_rss.xml"], cerca: "ultime notizie Italia" },
-  { id: "locale",   nome: "Reggio Emilia", cerca: "Reggio Emilia OR Correggio OR Carpi" },
-  { id: "tech",     nome: "Tecnologia",    cerca: "tecnologia OR intelligenza artificiale OR Apple" },
-  { id: "sport",    nome: "Sport",         cerca: "Serie A OR Champions League" },
+  { id: "ultime", nome: "Ultime",        feeds: ["https://www.ansa.it/sito/ansait_rss.xml", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml"] },
+  { id: "locale", nome: "Reggio Emilia", feeds: ["https://www.ansa.it/emiliaromagna/notizie/emiliaromagna_rss.xml"], cerca: "Reggio Emilia OR Correggio OR Carpi" },
+  { id: "tech",   nome: "Tecnologia",    feeds: ["https://www.ansa.it/canale_tecnologia/notizie/tecnologia_rss.xml"], cerca: "tecnologia OR intelligenza artificiale" },
+  { id: "sport",  nome: "Sport",         feeds: ["https://www.ansa.it/sito/notizie/sport/sport_rss.xml", "https://www.ansa.it/sito/notizie/sport/calcio/calcio_rss.xml"], cerca: "Serie A OR Champions League" },
 ];
 
 /* Impostazioni generali */
@@ -111,7 +112,7 @@ const OPZIONI = {
   schedaTutte: true,     // true = mostra la scheda "Tutte" con le notizie di tutti gli argomenti insieme
   nomeTutte: "Tutte",    // nome del tasto della scheda con tutte le notizie
   maxTutte: 100,         // quante notizie mostrare nella scheda "Tutte"
-  rss2jsonKey: "xqgkeqmrxuqq12rlnegcup8iubysv87bnugobese",       // facoltativo: chiave gratuita di rss2json.com (più notizie per feed)
+  rss2jsonKey: "",       // facoltativo: chiave gratuita di rss2json.com (più notizie per feed)
 };
 /* ===================================================================== */
 
@@ -167,24 +168,40 @@ async function viaRss2json(url) {
   const r = await fetchT(api);
   if (!r.ok) throw new Error("rss2json " + r.status);
   const d = await r.json();
-  if (d.status !== "ok") throw new Error(d.message || "rss2json");
+  if (d.status !== "ok") throw new Error(d.message || "risposta non valida");
+  if (!d.items || !d.items.length) throw new Error("nessun elemento");
   return d.items.map((i) => {
     const enc = i.enclosure && i.enclosure.link && /image|\.(jpe?g|png|webp)/i.test((i.enclosure.type || "") + i.enclosure.link) ? i.enclosure.link : "";
     return { titolo: i.title || "", url: i.link, ts: Date.parse(String(i.pubDate).replace(" ", "T") + "Z") / 1000, testo: stripHtml(i.description), img: i.thumbnail || enc, fonte: null };
   });
 }
-async function viaProxyXml(url) {
-  const r = await fetchT("https://api.allorigins.win/raw?url=" + encodeURIComponent(url));
-  if (!r.ok) throw new Error("proxy " + r.status);
-  const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
-  return [...xml.getElementsByTagName("item")].map((it) => {
+function leggiXml(testo) {
+  const xml = new DOMParser().parseFromString(testo, "text/xml");
+  const voci = [...xml.getElementsByTagName("item")];
+  if (!voci.length) throw new Error("nessun elemento");
+  return voci.map((it) => {
     const g = (t) => { const n = it.getElementsByTagName(t)[0]; return n ? n.textContent : ""; };
     const m = it.getElementsByTagName("media:content")[0] || it.getElementsByTagName("enclosure")[0];
     return { titolo: g("title"), url: g("link"), ts: Date.parse(g("pubDate")) / 1000, testo: stripHtml(g("description")), img: m ? m.getAttribute("url") || "" : "", fonte: g("source") || null };
   });
 }
+const PROXY = [
+  ["allorigins", (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u)],
+  ["codetabs", (u) => "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(u)],
+];
+async function viaProxyXml(url, nome, costruisci) {
+  const r = await fetchT(costruisci(url));
+  if (!r.ok) throw new Error("errore " + r.status);
+  return leggiXml(await r.text());
+}
 async function caricaFeed(url) {
-  try { return await viaRss2json(url); } catch (e) { return await viaProxyXml(url); }
+  const motivi = [];
+  try { return await viaRss2json(url); } catch (e) { motivi.push("rss2json: " + e.message); }
+  for (const [nome, costruisci] of PROXY) {
+    try { return await viaProxyXml(url, nome, costruisci); } catch (e) { motivi.push(nome + ": " + e.message); }
+  }
+  const dove = hostname(url) + (hostname(url) === "news.google.com" ? " (ricerca)" : "");
+  throw new Error(dove + " → " + motivi.join("; "));
 }
 /* ogni feed si scarica una volta sola, anche se è usato da più schede */
 async function caricaFeedCache(url, forza) {
@@ -219,8 +236,10 @@ async function caricaArgomento(a, forza) {
     .filter((x) => { const k = x.titolo.toLowerCase(); if (visti.has(k)) return false; visti.add(k); return true; })
     .sort((p, q) => (q.ts || 0) - (p.ts || 0))
     .slice(0, a.tutte ? OPZIONI.maxTutte : OPZIONI.maxPerArgomento);
-  const errori = res.filter((r) => r.status === "rejected").length;
-  return (cache[a.id] = { t: Date.now(), articoli, errori, totali: urls.length });
+  const falliti = res.filter((r) => r.status === "rejected");
+  falliti.forEach((r) => console.warn("Feed non caricato:", r.reason && r.reason.message));
+  const motivi = falliti.map((r) => (r.reason && r.reason.message) || "errore");
+  return (cache[a.id] = { t: Date.now(), articoli, errori: falliti.length, totali: urls.length, motivi });
 }
 
 /* ------------------------------------------------------------ vista */
@@ -233,19 +252,21 @@ function scegli(a, forza) {
   history.replaceState(null, "", "#" + a.id);
   mostra(a, forza);
 }
-function messaggio(testo, bottone) {
-  $("#griglia").replaceChildren(h("div", { class: "msg" }, testo, bottone ? h("div", {}, bottone) : null));
+function messaggio(testo, bottone, dettagli) {
+  $("#griglia").replaceChildren(h("div", { class: "msg" }, testo,
+    dettagli && dettagli.length ? h("div", { class: "det" }, ...dettagli.flatMap((d) => [d, h("br")])) : null,
+    bottone ? h("div", {}, bottone) : null));
 }
 async function mostra(a, forza) {
   const mio = ++ticket;
   if (!cache[a.id] || forza) messaggio("Caricamento…");
   let dati;
-  try { dati = await caricaArgomento(a, forza); } catch (e) { dati = { articoli: [], errori: 1, totali: 1 }; }
+  try { dati = await caricaArgomento(a, forza); } catch (e) { dati = { articoli: [], errori: 1, totali: 1, motivi: [String(e && e.message)] }; }
   if (mio !== ticket) return;
   if (!dati.articoli.length) {
     const tutti = dati.errori >= dati.totali;
     return messaggio(tutti ? "Non riesco a caricare i feed in questo momento." : "Nessuna notizia recente.",
-      h("button", { type: "button", onclick: () => mostra(a, true) }, "Riprova"));
+      h("button", { type: "button", onclick: () => mostra(a, true) }, "Riprova"), dati.motivi);
   }
   const visti = caricaVisti();
   osservatore.disconnect();
